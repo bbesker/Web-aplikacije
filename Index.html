@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web-aplikacije — Bruno Bešker</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=IBM+Plex+Mono&family=IBM+Plex+Sans&display=swap" rel="stylesheet">
+<style>
+:root{--ground:#0E1620;--panel:#16212C;--line:#2A3B4B;--signal:#E4B33C;--text:#E7EDF3;--muted:#8B9FB1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);background-image:linear-gradient(rgba(42,59,75,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(42,59,75,.35) 1px,transparent 1px);background-size:28px 28px;color:var(--text);font-family:"IBM Plex Sans",system-ui,sans-serif;line-height:1.5;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:32px 20px 64px}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--signal);margin:0 0 10px}
+h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:clamp(44px,13vw,76px);line-height:.92;text-transform:uppercase;margin:0}
+h1 span{display:block}
+h1 .dim{color:var(--muted)}
+.lede{color:var(--muted);font-size:15px;max-width:46ch;margin:16px 0 0}
+hr{height:1px;background:var(--line);border:0;margin:28px 0 20px}
+#pretraga{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:4px;color:var(--text);font-family:"IBM Plex Mono",monospace;font-size:15px;padding:14px;outline:none}
+#pretraga:focus{border-color:var(--signal);box-shadow:0 0 0 2px rgba(228,179,60,.25)}
+#brojac{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:12px 0 20px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.card{display:flex;align-items:center;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px;text-decoration:none;color:inherit;transition:.18s}
+.card:hover,.card:focus{background:#1C2A38;border-color:var(--signal);transform:translateX(3px)}
+.tag{flex:0 0 auto;width:46px;height:46px;display:grid;place-items:center;border:1px solid var(--signal);border-radius:4px;color:var(--signal);font-family:"IBM Plex Mono",monospace;font-size:15px}
+.nm{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:24px;line-height:1.1;text-transform:uppercase;margin:0}
+.ds{color:var(--muted);font-size:14px;margin:3px 0 0}
+.ar{margin-left:auto;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.card:hover .ar{color:var(--signal)}
+.empty{border:1px dashed var(--line);border-radius:4px;padding:28px;text-align:center;color:var(--muted)}
+footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Bruno Bešker</p>
+  <h1><span>Web</span><span class="dim">aplikacije</span></h1>
+  <p class="lede">Aplikacije koje sam izradio. Otvaraju se izravno u pregledniku, bez instalacije.</p>
+  <hr>
+  <input id="pretraga" type="search" placeholder="Traži aplikaciju…" autocomplete="off">
+  <p id="brojac"></p>
+  <ul id="popis"></ul>
+  <footer>github.com/bbesker</footer>
+</div>
+<script>
+/* === POPIS APLIKACIJA — ovdje dodaješ nove === */
+const APLIKACIJE = [
+  { naziv:"UNO – Bruno", opis:"Praćenje rezultata u kartaškoj igri UNO.", putanja:"uno/", oznaka:"UN" },
+  { naziv:"Teretana", opis:"Praćenje treninga.", putanja:"teretana/", oznaka:"TE" },
+  { naziv:"Bruno Bešker", opis:"Osobna stranica.", putanja:"besker/", oznaka:"BB" }
+];
+/* ============================================ */
+const popis=document.getElementById("popis"),brojac=document.getElementById("brojac"),pretraga=document.getElementById("pretraga");
+function nacrtaj(l){
+  if(!l.length){popis.innerHTML='<li class="empty">Nema aplikacije s tim nazivom.</li>';brojac.textContent="0 od "+APLIKACIJE.length;return}
+  popis.innerHTML=l.map(a=>'<li><a class="card" href="'+a.putanja+'"><span class="tag">'+(a.oznaka||a.naziv.slice(0,2).toUpperCase())+'</span><div><p class="nm">'+a.naziv+'</p><p class="ds">'+(a.opis||"")+'</p></div><span class="ar">&#8594;</span></a></li>').join("");
+  brojac.textContent=l.length===APLIKACIJE.length?APLIKACIJE.length+" aplikacija":l.length+" od "+APLIKACIJE.length;
+}
+pretraga.addEventListener("input",()=>{const p=pretraga.value.trim().toLowerCase();nacrtaj(APLIKACIJE.filter(a=>(a.naziv+" "+(a.opis||"")).toLowerCase().includes(p)))});
+nacrtaj(APLIKACIJE);
+</script>
+</body>
+</html>
