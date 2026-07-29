@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Teretana Tracker — praćenje napretka</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap');
+
+:root{
+  --paper:#FFFBF2; --ink:#26243A; --stats:#7B5CFF;
+  --ruke:#FF6B5B; --ruke-soft:#FFE7E3; --ruke-dark:#D14434;
+  --trup:#F5A400; --trup-soft:#FFF1D2; --trup-dark:#B87A00;
+  --noge:#00B8A0; --noge-soft:#D8F6F0; --noge-dark:#008574;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Nunito Sans',system-ui,sans-serif;
+  background:var(--paper); color:var(--ink);
+  min-height:100vh;
+}
+.display{font-family:'Baloo 2',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select{font-family:inherit}
+a{color:inherit}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+/* -------- layout -------- */
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+@media(min-width:1024px){.wrap{max-width:980px}}
+header.app{padding:20px 0 10px}
+header.app h1{font-family:'Baloo 2';font-weight:800;font-size:26px;line-height:1.1;margin:0;letter-spacing:-0.5px}
+header.app h1 span{color:var(--stats)}
+header.app p{margin:2px 0 0;font-size:12px;opacity:.6}
+main{padding-bottom:120px}
+
+/* -------- donja navigacija -------- */
+nav.bottom{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  background:rgba(255,251,242,.93);backdrop-filter:blur(10px);
+  border-top:2px solid rgba(38,36,58,.08);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+nav.bottom .inner{max-width:760px;margin:0 auto;display:flex;gap:4px;padding:8px}
+@media(min-width:1024px){nav.bottom .inner{max-width:980px}}
+nav.bottom button{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:7px 0;border-radius:18px;font-family:'Baloo 2';font-weight:700;
+  color:var(--ink);transition:background .15s,color .15s;
+}
+nav.bottom button .em{font-size:19px;line-height:1}
+nav.bottom button .lb{font-size:11px;line-height:1;white-space:nowrap}
+@media(max-width:400px){nav.bottom button .lb{font-size:9.5px}}
+nav.bottom button.active{color:#fff}
+
+/* -------- zajedničke kartice -------- */
+.hero{border-radius:26px;padding:20px;margin-bottom:16px;position:relative;overflow:hidden;color:#fff}
+.hero .bg-em{position:absolute;right:-18px;top:-18px;font-size:88px;opacity:.2;user-select:none}
+.hero h2{font-family:'Baloo 2';font-weight:800;font-size:30px;margin:0;line-height:1}
+.hero p{margin:4px 0 0;font-weight:600;font-size:14px;opacity:.87}
+.card{background:#fff;border:2px solid rgba(38,36,58,.08);border-radius:24px;padding:16px;margin-bottom:14px}
+.card h3{font-family:'Baloo 2';font-weight:800;font-size:17px;margin:0 0 10px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:8px;vertical-align:middle}
+
+/* -------- kartice vježbi -------- */
+.exgrid{display:grid;gap:12px}
+@media(min-width:640px){.exgrid{grid-template-columns:1fr 1fr}}
+.excard{
+  display:flex;gap:14px;align-items:center;text-align:left;width:100%;
+  background:#fff;border:2px solid rgba(38,36,58,.07);border-radius:24px;
+  padding:14px;box-shadow:0 3px 0 rgba(38,36,58,.06);transition:transform .1s;
+}
+.excard:active{transform:scale(.98)}
+.excard .fig{flex:none;width:80px;height:80px;border-radius:18px;padding:6px}
+.excard .meta{min-width:0;flex:1}
+.excard .blk{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.6px}
+.excard h4{font-family:'Baloo 2';font-weight:700;font-size:17px;margin:1px 0;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.excard .sub{font-size:12px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.excard .last{font-size:12px;font-weight:700;margin-top:4px}
+.excard .chev{font-family:'Baloo 2';font-size:24px;opacity:.3}
+
+/* -------- smjernice -------- */
+.guide-btn{
+  width:100%;text-align:left;border-radius:18px;padding:12px 16px;margin-bottom:14px;
+  font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center;
+  background:rgba(38,36,58,.04);border:1.5px dashed rgba(38,36,58,.2);
+}
+.guide-list{background:#fff;border:1.5px solid rgba(38,36,58,.08);border-radius:18px;
+  padding:14px 18px;margin:-6px 0 14px;font-size:14px}
+.guide-list li{margin:6px 0;list-style:none;position:relative;padding-left:16px}
+.guide-list li span{font-size:10px;top:3px}
+.guide-list ul{margin:0;padding:0}
+
+/* -------- stranica vježbe -------- */
+.backbtn{font-family:'Baloo 2';font-weight:700;font-size:14px;border-radius:99px;padding:8px 16px;margin-bottom:12px;display:inline-block}
+.exhero{display:flex;gap:16px;align-items:center}
+.exhero .fig{flex:none;width:100px;height:100px;border-radius:18px;background:rgba(255,255,255,.9);padding:8px}
+.exhero .tag{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;opacity:.8}
+.exhero h2{font-size:26px}
+.exhero .best{display:inline-block;font-size:12px;font-weight:700;background:rgba(0,0,0,.15);border-radius:99px;padding:2px 10px;margin-top:6px}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid label{font-size:12px;font-weight:700;display:block}
+.form-grid label.wide{grid-column:1/-1}
+@media(min-width:640px){.form-grid label.wide{grid-column:auto}}
+.form-grid input{
+  margin-top:4px;width:100%;border-radius:14px;padding:11px 12px;font-size:16px;font-weight:600;
+  background:rgba(38,36,58,.04);border:1.5px solid rgba(38,36,58,.15);color:var(--ink);
+}
+.form-grid input.accent{}
+.err{font-size:14px;font-weight:700;color:#D14434;margin:8px 0 0}
+.savebtn{
+  margin-top:12px;width:100%;border-radius:18px;padding:13px;color:#fff;
+  font-family:'Baloo 2';font-weight:800;font-size:18px;transition:transform .1s;
+}
+.savebtn:active{transform:scale(.99)}
+
+.hist-row{display:flex;align-items:center;gap:10px;padding:10px 0;font-size:14px;border-top:1px solid rgba(38,36,58,.06)}
+.hist-row:first-child{border-top:none}
+.hist-row .d{font-weight:700;width:76px;flex:none}
+.hist-row .w{font-weight:800;font-size:12px;border-radius:99px;padding:2px 9px}
+.hist-row .del{margin-left:auto;font-size:12px;font-weight:700;color:#D14434;opacity:.45;padding:4px 8px;border-radius:8px}
+.hist-row .del:hover{opacity:1}
+
+ol.steps{margin:0;padding:0;font-size:14px}
+ol.steps li{list-style:none;display:flex;gap:10px;margin:9px 0}
+ol.steps .n{flex:none;width:24px;height:24px;border-radius:99px;color:#fff;font-family:'Baloo 2';font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
+ul.mist{margin:0;padding:0;font-size:14px}
+ul.mist li{list-style:none;margin:6px 0;position:relative;padding-left:20px}
+ul.mist li::before{content:"✕";position:absolute;left:0;color:#D14434;font-weight:800}
+.tipbox{font-size:14px;font-weight:600;line-height:1.5;border-radius:14px;padding:10px 14px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:12px;font-weight:700;border-radius:99px;padding:6px 12px;background:rgba(38,36,58,.04);border:1.5px solid rgba(38,36,58,.12)}
+.vidbtn{display:block;text-align:center;text-decoration:none;font-size:14px;font-weight:700;color:#fff;background:var(--ink);border-radius:14px;padding:11px;margin:8px 0 0}
+
+/* -------- statistika -------- */
+.statnums{display:flex;gap:20px;margin-top:12px}
+.statnums .v{font-family:'Baloo 2';font-weight:800;font-size:24px;line-height:1}
+.statnums .l{font-size:10px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;opacity:.75}
+.pillrow{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:6px}
+.pillrow button{
+  flex:none;border-radius:99px;padding:8px 16px;font-family:'Baloo 2';font-weight:700;font-size:14px;
+  background:#fff;border:2px solid rgba(38,36,58,.12);white-space:nowrap;
+}
+.metricsw{display:flex;gap:4px;background:rgba(38,36,58,.04);border-radius:99px;padding:4px}
+.metricsw button{border-radius:99px;padding:5px 12px;font-size:12px;font-weight:800}
+.metricsw button.on{background:var(--stats);color:#fff}
+.ministats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
+.ministats>div{background:rgba(38,36,58,.03);border-radius:16px;padding:8px 4px}
+.ministats .v{font-family:'Baloo 2';font-weight:800;font-size:14px}
+.ministats .l{font-size:10px;text-transform:uppercase;letter-spacing:.4px;opacity:.6;font-weight:700}
+.openex{margin-top:12px;width:100%;border-radius:18px;padding:11px;font-family:'Baloo 2';font-weight:700;font-size:14px}
+.iobar{display:flex;gap:8px;flex-wrap:wrap}
+.iobar button,.iobar label{
+  flex:1;min-width:130px;text-align:center;font-size:13px;font-weight:700;border-radius:14px;padding:10px;
+  background:rgba(38,36,58,.05);border:1.5px solid rgba(38,36,58,.14);cursor:pointer;
+}
+.empty{background:#fff;border:2px dashed rgba(38,36,58,.16);border-radius:24px;padding:36px 20px;text-align:center}
+.empty .em{font-size:46px}
+.empty h4{font-family:'Baloo 2';font-weight:700;font-size:18px;margin:8px 0 4px}
+.empty p{font-size:14px;opacity:.6;margin:0}
+
+/* -------- graf -------- */
+.chartbox{width:100%;overflow:hidden}
+.chartbox svg{display:block;width:100%;height:auto}
+.legend{display:flex;gap:16px;justify-content:center;font-size:12px;font-weight:700;margin-top:6px}
+.legend span::before{content:"—";font-weight:800;margin-right:5px}
+
+/* -------- o aplikaciji -------- */
+ul.goals{margin:0;padding:0;font-size:14px;font-weight:600}
+ul.goals li{list-style:none;margin:6px 0;position:relative;padding-left:22px}
+ul.goals li::before{content:"✓";position:absolute;left:0;color:var(--noge);font-weight:800}
+table.credits{width:100%;border-collapse:collapse;font-size:13px}
+table.credits th{
+  text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;
+  opacity:.55;font-weight:800;padding:6px 8px;border-bottom:2px solid rgba(38,36,58,.1);
+}
+table.credits td{padding:8px;border-bottom:1px solid rgba(38,36,58,.06);vertical-align:top}
+table.credits tr:last-child td{border-bottom:none}
+table.credits td:nth-child(2){font-weight:700;white-space:nowrap}
+table.credits td:last-child{white-space:nowrap;opacity:.7}
+
+/* -------- toast -------- */
+#toast{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:60;
+  background:var(--ink);color:#fff;font-weight:700;font-size:14px;
+  border-radius:99px;padding:9px 18px;box-shadow:0 6px 20px rgba(0,0,0,.25);
+  opacity:0;pointer-events:none;transition:opacity .25s;
+}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<header class="app"><div class="wrap">
+  <h1>🏋️ Teretana <span>Tracker</span></h1>
+  <p>Trening snage · praćenje napretka · v1.0</p>
+</div></header>
+
+<main><div class="wrap" id="view"></div></main>
+
+<nav class="bottom"><div class="inner" id="nav"></div></nav>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   TERETANA TRACKER — samostalna HTML verzija (bez ovisnosti)
+   Podaci se spremaju lokalno u pregledniku (localStorage).
+   ============================================================ */
+
+const GROUPS = {
+  ruke: { label:"Ruke", full:"Gornji dio tijela", color:"var(--ruke)", hex:"#FF6B5B", soft:"var(--ruke-soft)", dark:"var(--ruke-dark)", darkHex:"#D14434", emoji:"💪" },
+  trup: { label:"Trup", full:"Trup — „core“", color:"var(--trup)", hex:"#F5A400", soft:"var(--trup-soft)", dark:"var(--trup-dark)", darkHex:"#B87A00", emoji:"🔥" },
+  noge: { label:"Noge", full:"Donji dio tijela", color:"var(--noge)", hex:"#00B8A0", soft:"var(--noge-soft)", dark:"var(--noge-dark)", darkHex:"#008574", emoji:"🦵" },
+};
+const STATS_HEX = "#7B5CFF", INK = "#26243A";
+
+const GUIDELINES = [
+  "Svaka vježba: 4 serije × 8 ponavljanja.",
+  "Intenzitet 70–80 % od maksimuma — teško, ali s rezervom od 2–3 ponavljanja.",
+  "3 min odmora između superserija, minimalni odmor između serija.",
+  "NIKADA ne idemo na max — čuvamo se ozljeda.",
+  "Zagrijavanje: 10 min Airbike ili bicikl ergometar.",
+  "Prije radnih serija 2–3 lakše serije zagrijavanja.",
+  "Core vježbe (3 serije, 2 min odmora) mogu se raditi uz bilo koji dio tijela.",
+];
+
+/* ---------- Vježbe (sažeto iz priručnika v1.0) ---------- */
+const EXERCISES = [
+ /* RUKE */
+ { id:"bench", group:"ruke", block:"Blok 1 · superserija", fig:"bench",
+   name:"Bench press", sub:"Potisak na ravnoj klupi", metric:"reps",
+   why:"Osnovna „compound“ vježba za snagu gornjeg dijela tijela — masa i definicija prsa, bolje performanse u guranju i kontaktu.",
+   muscles:{primarni:["Pectoralis major (prsa)"],sekundarni:["Triceps","Prednje rame"],stabilizatori:["Lopatice, core, podlaktice"]},
+   steps:["Lezi na klupu — oči ispod šipke, stopala čvrsto na podu.","Lagani prirodni luk u leđima, lopatice povuci unazad i dolje.","Hvat malo širi od ramena, zapešća ravna.","Kontrolirano spusti šipku prema donjem dijelu prsa, laktovi ~45°.","Potisni gore i lagano unazad, ne zaključavaj laktove agresivno."],
+   mistakes:["Šipka se „odbija“ od prsa","Laktovi previše rašireni (opterećuje rame)","Podizanje stražnjice s klupe","Prevelika težina → gubitak kontrole"],
+   tip:"Stabilnost lopatica = sigurnost ramena. Spuštanje 2–3 s. Udah dolje, izdah gore. Forma prije kilaže.",
+   variations:["Incline — gornja prsa","Decline — donja prsa"],
+   video:[{label:"Tehnika (video)",url:"https://youtu.be/-i0wwCo_WiA"}] },
+ { id:"latpulldown", group:"ruke", block:"Blok 1 · superserija", fig:"pulldown",
+   name:"Lat pulldown", sub:"Povlačenje na lat mašini", metric:"reps",
+   why:"Osnovna vježba za gornji dio leđa — širina (V-shape), snaga za zgibove i bolja postura.",
+   muscles:{primarni:["Latissimus dorsi (latovi)"],sekundarni:["Biceps","Romboidi","Trapez (srednji/donji)","Stražnje rame"],stabilizatori:[]},
+   steps:["Sjedni stabilno, koljena pod jastučićima, hvat malo širi od ramena.","Prsa van, leđa ravna.","Povuci šipku prema gornjem dijelu prsa — laktovi dolje i nazad.","Na dnu stisni lopatice („uhvati olovku“ između njih).","Polako vraćaj gore uz kontrolirano istezanje latova."],
+   mistakes:["Povlačenje iza vrata","Preveliko naginjanje unazad","Vuča samo rukama, bez leđa","Podizanje ramena (shrug)","Prevelika težina"],
+   tip:"Prvo lopatice, onda ruke. Cilj su prsa, ne trbuh.",
+   variations:["Wide grip — širina","Close grip (V-ručka) — donji latovi"],
+   video:[{label:"Tehnika (video)",url:"https://www.youtube.com/watch?v=wU8cj_FdNtM"}] },
+ { id:"row", group:"ruke", block:"Blok 2 · superserija", fig:"row",
+   name:"Veslanje na spravi", sub:"Seated Machine Row", metric:"reps",
+   why:"Jača debljinu i snagu leđa, ispravlja pogrbljenost, stabilizira ramena i balansira potiske.",
+   muscles:{primarni:["Latissimus dorsi","Romboidi","Trapez (srednji/donji)"],sekundarni:["Biceps","Stražnje rame","Core","Podlaktice"],stabilizatori:[]},
+   steps:["Namjesti sjedalo — ručke u visini donjih prsa.","Prsa oslonjena na jastuk, leđa ravna, prsa van.","Povuci ručke prema tijelu — laktovi uz tijelo, lopatice stisni.","Kratko zadrži stisak u zadnjoj poziciji.","Kontrolirano vrati bez naglog puštanja utega."],
+   mistakes:["Zamahivanje tijelom","Vuča samo rukama bez lopatica","Prevelika težina → loša forma","Brzo, nekontrolirano vraćanje","Pogrbljena leđa"],
+   tip:"Pokret vodi lopatica, ne šaka. Udah pri vraćanju, izdah pri povlačenju.",
+   variations:["Širi/uži hvat","Jednoručno — balans i kontrola"],
+   video:[{label:"Tehnika (video)",url:"https://www.youtube.com/watch?v=PovkvATl2Ck"}] },
+ { id:"reardelt", group:"ruke", block:"Blok 2 · superserija", fig:"reardelt",
+   name:"Rear Delt Raise", sub:"Stražnje rame na kosoj klupi", metric:"reps",
+   why:"Jača često zanemareno stražnje rame, otvara ramena, stabilizira rameni zglob i balansira prsa i leđa.",
+   muscles:{primarni:["Stražnje rame (rear delt)"],sekundarni:["Srednji trapez","Romboidi","Rotatorna manšeta"],stabilizatori:[]},
+   steps:["Klupa pod nagibom 30–45°, lezi prsima na nju, glava neutralno.","Bučice vise dolje, dlanovi jedan prema drugome.","Lagano savij laktove.","Podiži bučice u stranu — kao „otvaranje krila“.","Na vrhu kratko zadrži; povlačenje ide iz ramena, ne iz ruku."],
+   mistakes:["Prevelika kilaža → rade leđa","Zamahivanje tijelom","Laktovi previše unazad (trapez umjesto ramena)","Ruke previsoko","Podignuta glava → napet vrat"],
+   tip:"Fokus na osjećaj u stražnjem ramenu, ne na težinu. Lopatice stabilne — ovo nije veslanje!",
+   variations:["Manja kilaža, spor tempo","Jednoručno"],
+   video:[{label:"Tehnika (video)",url:"https://www.youtube.com/shorts/YqICuoP7kw0"}] },
+ { id:"curl", group:"ruke", block:"Blok 3 · superserija", fig:"curl",
+   name:"Biceps pregib", sub:"Dumbbell Curl · 8 pon. svaka ruka", metric:"reps",
+   why:"Snaga i definicija bicepsa, jači hvat i ruke — pomaže u svakodnevnom podizanju i nošenju.",
+   muscles:{primarni:["Biceps brachii"],sekundarni:["Brachialis","Brachioradialis (podlaktica)"],stabilizatori:["Rame, core"]},
+   steps:["Stoj uspravno, bučice uz tijelo, dlanovi naprijed ili neutralno.","Savij lakat i diži bučicu prema ramenu.","Rotiraj dlan (supinacija) — najjača aktivacija bicepsa.","Na vrhu stisni biceps 1 s, lakat ostaje uz tijelo.","Spuštaj kontrolirano, bez naglog puštanja."],
+   mistakes:["Zamahivanje tijelom (rade leđa)","Laktovi idu naprijed","Preteške bučice","Brzo spuštanje","Savijanje leđa"],
+   tip:"Fokus na kontrakciju, ne na kilažu. Laktovi „zakovani“ uz tijelo. Udah dolje, izdah gore.",
+   variations:["Hammer curl","Alternirajući pregib","Incline curl","Jednoručno"],
+   video:[{label:"Tehnika (video)",url:"https://www.youtube.com/watch?v=PovkvATl2Ck"}] },
+ { id:"triceps", group:"ruke", block:"Blok 3 · superserija", fig:"triceps",
+   name:"Triceps sajla", sub:"Triceps pushdown", metric:"reps",
+   why:"Osnovna vježba za razvoj tricepsa — stražnje strane nadlaktice — na spravi sa sajlom.",
+   muscles:{primarni:["Triceps"],sekundarni:["Stabilizacija ramena i core"],stabilizatori:[]},
+   steps:["Stoj uspravno, leđa ravna.","Laktovi uz tijelo — ne šire se.","Potisni ručku dolje kontrolirano, bez trzanja.","Na dnu potpuno ispruži ruke i stisni triceps.","Polako vraćaj gore — nadlaktica cijelo vrijeme miruje."],
+   mistakes:["Laktovi „bježe“ naprijed ili van","Ljuljanje tijela / zamah","Preteška kilaža","Nepotpuno ispružanje ruku"],
+   tip:"Pokret ide samo iz lakta.",
+   variations:["Uže (rope) — jača kontrakcija","Ravna šipka — veća kilaža","Jednoručno"],
+   video:[{label:"Tehnika (video)",url:"https://www.youtube.com/shorts/cdm3EkqqVVY"}] },
+ /* TRUP */
+ { id:"farmers", group:"trup", block:"Core blok · superserija", fig:"farmers",
+   name:"Farmers walk", sub:"Hodanje s bučicama / girjama · 1 min", metric:"time",
+   why:"Funkcionalna snaga cijelog tijela, jak hvat, stabilan trup i bolje držanje — odlična i za kondiciju.",
+   muscles:{primarni:["Podlaktice i šake (hvat)","Trapez","Core"],sekundarni:["Gluteusi","Kvadricepsi i zadnja loža","Stabilizatori ramena"],stabilizatori:[]},
+   steps:["Uzmi bučice ili girje u obje ruke (npr. 2 × 12,5–15 kg).","Uspravi se — ramena nazad i dolje.","Aktiviraj core (kao da očekuješ udarac u trbuh).","Pogled ravno naprijed.","Hodaj stabilno, koraci srednje dužine, bez ljuljanja — 1 min u komadu."],
+   mistakes:["Pogrbljena leđa","Pretežak teret","Ljuljanje lijevo-desno","Sitni, kaotični koraci","Opušten core"],
+   tip:"Držanje je važnije od težine. Diši normalno, fokus na stabilnost, ne brzinu.",
+   variations:["Suitcase carry (jednoručno)","Na vrijeme ili udaljenost (30–60 s / 20–40 m)","Zig-zag / prepreke"],
+   video:[{label:"Tehnika (video)",url:"https://www.youtube.com/watch?v=rt17lmnaLSM"}] },
+ { id:"pallof", group:"trup", block:"Core blok · superserija", fig:"pallof",
+   name:"Pallof press", sub:"Izdržaj na sajli · 20–30 s", metric:"time",
+   why:"Anti-rotacijska snaga corea — štiti kralježnicu, prevenira ozljede leđa i poboljšava kontrolu pokreta.",
+   muscles:{primarni:["Transversus abdominis","Kosi trbušni mišići"],sekundarni:["Rectus abdominis","Erector spinae","Ramena i ruke"],stabilizatori:[]},
+   steps:["Sajla (ili guma) u visini prsa; stani bočno prema spravi.","Ručku drži s obje ruke blizu prsa.","Aktiviraj core, kralježnica neutralna.","Ispruži ruke ravno ispred sebe i zadrži 20–30 s.","Kontrolirano vrati ruke natrag."],
+   mistakes:["Rotacija trupa prema sajli","Opušten trbuh","Prevelika težina","Podignuta ramena / napet vrat","Prebrzo izvođenje"],
+   tip:"Ovo je vježba kontrole, ne pokreta. Manja težina = bolja aktivacija corea. Izdah pri ispružanju.",
+   variations:["Hold (izdržaj)","Step-out","Half-kneeling (klečeći)"],
+   video:[{label:"Tehnika (video)",url:"https://www.youtube.com/shorts/bnpqMNtaBIA"}] },
+ { id:"plank", group:"trup", block:"Core blok · superserija", fig:"plank",
+   name:"Plank prednji", sub:"Izdržaj · 30–45 s", metric:"time",
+   why:"Jedna od najboljih vježbi za cijeli trup — kralježnica ostaje neutralna pa je sigurnija od trbušnjaka.",
+   muscles:{primarni:["Rectus abdominis","Transversus abdominis","Kosi trbušni mišići"],sekundarni:[],stabilizatori:[]},
+   steps:["Osloni se na podlaktice — laktovi točno ispod ramena.","Stopala u širini kukova.","Tijelo u ravnoj liniji: glava, ramena, kukovi, koljena, pete.","Stisni trbuh i gluteuse, diši normalno.","Pogled u pod, ~1 m ispred sebe; zadrži zadano vrijeme."],
+   mistakes:["Propadanje kukova","Previsoki kukovi","Pogrbljena ramena","Zadržavanje daha","Opušten trbuh","Glava previsoko/prenisko"],
+   tip:"Nije natjecanje u vremenu — kvaliteta prije trajanja.",
+   variations:["S podizanjem jedne noge","S podizanjem jedne ruke"],
+   video:[{label:"Pravilno izvođenje (pretraga)",url:"https://www.youtube.com/results?search_query=Jeff+Nippard+How+To+Plank+Properly"},
+          {label:"Najčešće greške (pretraga)",url:"https://www.youtube.com/results?search_query=ATHLEAN-X+5+Biggest+Plank+Mistakes"}] },
+ { id:"kneeraise", group:"trup", block:"Core blok · superserija", fig:"kneeraise",
+   name:"Knee raise", sub:"Privlačenje koljena trupu · 10 pon.", metric:"reps",
+   why:"Jača donji dio trbušnog zida i fleksore kuka — pokret zdjelice naglašava donja vlakna ravnog trbušnog mišića.",
+   muscles:{primarni:["Rectus abdominis","Transversus abdominis"],sekundarni:["Kosi trbušni mišići"],stabilizatori:[]},
+   steps:["Leđa nasloni na jastuk sprave, podlaktice na oslonce, čvrsto primi ručke.","Ramena spusti dolje; tijelo miruje.","Kontrolirano podigni koljena prema prsima (1–2 s).","Na vrhu lagano zarotiraj zdjelicu prema gore — ključ aktivacije!","Spuštaj polako (2–3 s), bez zamaha."],
+   mistakes:["Ljuljanje tijela","Prebrzo spuštanje","Koljena bez pomicanja zdjelice","Povlačenje zamahom"],
+   tip:"Nije bitno koliko visoko — bitan je završni „tilt“ zdjelice prema prsima.",
+   variations:["Ležeći knee raise","Reverse crunch","Na kosoj klupi"],
+   video:[{label:"Pravilno izvođenje (pretraga)",url:"https://www.youtube.com/results?search_query=ATHLEAN-X+Hanging+Knee+Raise+Technique"},
+          {label:"Najčešće greške (pretraga)",url:"https://www.youtube.com/results?search_query=Hanging+Knee+Raise+Mistakes"}] },
+ /* NOGE */
+ { id:"squat", group:"noge", block:"Tehnička baza", fig:"squat",
+   name:"Goblet čučanj", sub:"Goblet Squat", metric:"reps",
+   why:"Uči pravilan obrazac čučnja, jača noge i trup, poboljšava mobilnost kukova i gležnjeva. Uteg ispred tijela drži trup uspravnim i čuva donja leđa.",
+   muscles:{primarni:["Kvadricepsi","Gluteus"],sekundarni:["Core","Donja leđa"],stabilizatori:[]},
+   steps:["Drži bučicu ili kettlebell uz prsa.","Stopala malo šire od kukova.","Spuštaj se kao da sjedaš, koljena lagano prema van.","Leđa ravna, prsa gore; spusti se do paralele ili niže.","Vrati se gore gurajući kroz pete."],
+   mistakes:["Pogrbljena leđa","Koljena prema unutra","Težina na prstima","Preplitak čučanj"],
+   tip:"Laktovi na dnu smiju dodirnuti koljena — pomaže otvoriti kukove. Core stalno aktivan.",
+   variations:["Lakše: bodyweight čučanj","Teže: spor tempo / pauza dolje","Napredno: front squat"],
+   video:[{label:"Tehnika (video)",url:"https://www.youtube.com/watch?v=MeIiIdhvXT4"}] },
+ { id:"legext", group:"noge", block:"Blok 1 · superserija", fig:"legext",
+   name:"Nožna ekstenzija", sub:"Leg Extension · obje noge", metric:"reps",
+   why:"Izolirano jača kvadriceps, stabilizira koljeno i oblikuje natkoljenicu — idealna nakon čučnja ili leg pressa.",
+   muscles:{primarni:["Rectus femoris","Vastus lateralis","Vastus medialis","Vastus intermedius"],sekundarni:[],stabilizatori:[]},
+   steps:["Sjedni, leđa naslonjena, koljena u liniji s osi sprave.","Valjak iznad stopala, na potkoljenici.","Podigni noge do skoro potpunog opružanja.","Zadrži kontrakciju 1 s.","Spuštaj kontrolirano 2–3 s."],
+   mistakes:["Prevelika težina (ljuljanje)","„Zaključavanje“ koljena na vrhu","Prebrzo spuštanje","Loše podešena sprava","Podizanje kukova"],
+   tip:"Ne zaključavaj koljeno. Fokus na kontrakciju kvadricepsa, ne na kilažu.",
+   variations:["Jednonožno","Spor tempo (3–4 s)","Izometrijski izdržaj na vrhu"],
+   video:[{label:"Tehnika (video)",url:"https://www.youtube.com/shorts/yPRCf2jINHw"}] },
+ { id:"legcurl", group:"noge", block:"Blok 1 · superserija", fig:"legcurl",
+   name:"Nožna fleksija", sub:"Leg Curl · svaka noga posebno", metric:"reps",
+   why:"Izolacija zadnje lože — jača stražnju stranu natkoljenice, stabilizira koljeno i ispravlja neravnotežu s kvadricepsom.",
+   muscles:{primarni:["Biceps femoris","Semitendinosus","Semimembranosus"],sekundarni:[],stabilizatori:[]},
+   steps:["Namjesti spravu: koljeno u liniji s osi, valjak iznad pete.","Tijelo stabilno — leđa naslonjena ili kukovi na klupi.","Povuci pete prema stražnjici — pokret ide iz koljena.","Zadrži kontrakciju 1 s.","Polako vraćaj, bez „puštanja“ utega."],
+   mistakes:["Prevelika kilaža","Podizanje kukova","Zamahivanje nogama","Prebrzo spuštanje","Loše podešena sprava","Kratak opseg pokreta"],
+   tip:"Osjećaj mora biti u zadnjoj loži, ne u donjim leđima. Ako radi list — prilagodi stopalo.",
+   variations:["Ležeća fleksija — izolacija","Sjedeća fleksija — veće istezanje"],
+   video:[{label:"Tehnika (video)",url:"https://youtu.be/jobEeklwrrs"}] },
+ { id:"hipthrust", group:"noge", block:"Blok 2 · superserija", fig:"hipthrust",
+   name:"Hip thrust", sub:"Potisak kukovima s bučicom", metric:"reps",
+   why:"Najbolja vježba za snagu gluteusa — eksplozivnost, stabilnost zdjelice i donjih leđa, uz manje opterećenje koljena.",
+   muscles:{primarni:["Gluteus maximus"],sekundarni:[],stabilizatori:[]},
+   steps:["Lopatice nasloni na klupu, stopala na podu u širini kukova.","Uteg iznad kukova, brada lagano prema prsima.","Podigni kukove dok tijelo ne bude u ravnoj liniji.","Na vrhu stisni gluteus 1–2 s (koljena ~90°).","Spuštaj kontrolirano, bez opuštanja."],
+   mistakes:["Izvijanje donjih leđa","Stopala predaleko/preblizu","Nedovoljan opseg pokreta","Brzo spuštanje","Pogled prema gore","Guranje iz kvadricepsa"],
+   tip:"Pokret dolazi iz kukova, ne iz donjih leđa. Na vrhu moraš osjetiti jak stisak stražnjice.",
+   variations:["Glute bridge s poda","Jednonožno"],
+   video:[{label:"Pravilno izvođenje",url:"https://youtu.be/jobEeklwrrs"},
+          {label:"Najčešće greške",url:"https://www.youtube.com/watch?v=SEdqd1n0cvg"}] },
+ { id:"adduction", group:"noge", block:"Blok 2 · superserija", fig:"adduction",
+   name:"Addukcija kuka", sub:"Cable Hip Adduction · 8–10 pon. svaka noga", metric:"reps",
+   why:"Ciljano jača unutarnju stranu natkoljenice (aduktore) koja podupire čučanj, iskorak i mrtvo dizanje.",
+   muscles:{primarni:["Adductor magnus / longus / brevis","Gracilis","Pectineus"],sekundarni:[],stabilizatori:[]},
+   steps:["Manžetu s niske sajle pričvrsti oko gležnja radne noge.","Stani bočno uz sajlu, drugom rukom primi konstrukciju.","Tijelo uspravno; radna noga kreće malo u stranu.","Bez savijanja koljena povuci nogu prema sredini i malo preko druge noge (1–2 s).","Na kraju stisni aduktore, pa polako vrati (2–3 s)."],
+   mistakes:["Naginjanje tijela zbog težine","Zamahivanje nogom","Rotacija kukova","Savijanje koljena","Prebrzo vraćanje","Premali opseg pokreta"],
+   tip:"Spor i kontroliran pokret, kratki stisak na kraju. Bez zamaha i rotacije radi veće kilaže.",
+   variations:["S elastičnom trakom","Bočno podizanje noge ležeći"],
+   video:[{label:"Pravilno izvođenje (pretraga)",url:"https://www.youtube.com/results?search_query=cable+hip+adduction+proper+form"},
+          {label:"Najčešće greške (pretraga)",url:"https://www.youtube.com/results?search_query=cable+hip+adduction+mistakes"}] },
+];
+
+/* ---------- Ilustracije (stick-figure SVG) ---------- */
+function figSVG(id, color){
+  const S = `stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+  const A = `stroke="${color}" stroke-width="6" stroke-linecap="round" fill="none"`;
+  const H = (cx,cy)=>`<circle cx="${cx}" cy="${cy}" r="9" fill="${INK}"/>`;
+  const shade = a=>`rgba(38,36,58,${a})`;
+  const P = {
+   bench:`<line x1="20" y1="88" x2="120" y2="88" ${S} stroke-width="7"/>${H(34,74)}
+     <line x1="43" y1="78" x2="92" y2="80" ${S}/><line x1="92" y1="80" x2="112" y2="94" ${S}/>
+     <line x1="60" y1="78" x2="60" y2="52" ${S}/><line x1="74" y1="78" x2="74" y2="52" ${S}/>
+     <line x1="40" y1="46" x2="96" y2="46" ${A}/><circle cx="42" cy="46" r="8" fill="${color}"/><circle cx="94" cy="46" r="8" fill="${color}"/>`,
+   pulldown:`<line x1="35" y1="26" x2="105" y2="26" ${A}/>${H(70,52)}
+     <line x1="70" y1="61" x2="70" y2="92" ${S}/><line x1="70" y1="66" x2="46" y2="34" ${S}/>
+     <line x1="70" y1="66" x2="94" y2="34" ${S}/><line x1="70" y1="92" x2="54" y2="112" ${S}/>
+     <line x1="70" y1="92" x2="86" y2="112" ${S}/><line x1="40" y1="112" x2="100" y2="112" ${S} stroke-width="7"/>`,
+   row:`${H(52,40)}<line x1="52" y1="49" x2="52" y2="86" ${S}/><line x1="52" y1="60" x2="84" y2="58" ${S}/>
+     <line x1="84" y1="58" x2="98" y2="58" ${A}/><line x1="98" y1="44" x2="98" y2="72" ${A}/>
+     <line x1="52" y1="86" x2="76" y2="98" ${S}/><line x1="76" y1="98" x2="76" y2="112" ${S}/>
+     <line x1="30" y1="112" x2="105" y2="112" ${S} stroke-width="7"/>`,
+   reardelt:`<polygon points="30,95 105,60 105,112 30,112" fill="${shade(0.12)}"/>
+     <line x1="30" y1="96" x2="106" y2="60" ${S} stroke-width="7"/>${H(96,44)}
+     <line x1="88" y1="52" x2="52" y2="72" ${S}/><line x1="70" y1="62" x2="70" y2="30" ${A}/>
+     <line x1="74" y1="66" x2="74" y2="96" ${A}/><circle cx="70" cy="28" r="7" fill="${color}"/><circle cx="74" cy="98" r="7" fill="${color}"/>`,
+   curl:`${H(64,26)}<line x1="64" y1="35" x2="64" y2="78" ${S}/><line x1="64" y1="46" x2="84" y2="58" ${S}/>
+     <line x1="84" y1="58" x2="86" y2="36" ${A}/><circle cx="86" cy="32" r="8" fill="${color}"/>
+     <line x1="64" y1="46" x2="46" y2="62" ${S}/><line x1="64" y1="78" x2="52" y2="112" ${S}/><line x1="64" y1="78" x2="76" y2="112" ${S}/>`,
+   triceps:`<line x1="86" y1="14" x2="86" y2="50" ${A} stroke-dasharray="4 6"/>${H(60,30)}
+     <line x1="60" y1="39" x2="60" y2="80" ${S}/><line x1="60" y1="50" x2="82" y2="54" ${S}/>
+     <line x1="82" y1="54" x2="86" y2="76" ${A}/><line x1="76" y1="78" x2="96" y2="78" ${A}/>
+     <line x1="60" y1="80" x2="50" y2="112" ${S}/><line x1="60" y1="80" x2="72" y2="112" ${S}/>`,
+   farmers:`${H(64,24)}<line x1="64" y1="33" x2="64" y2="74" ${S}/><line x1="64" y1="44" x2="44" y2="70" ${S}/>
+     <line x1="64" y1="44" x2="84" y2="70" ${S}/><rect x="36" y="70" width="16" height="20" rx="4" fill="${color}"/>
+     <rect x="76" y="70" width="16" height="20" rx="4" fill="${color}"/><line x1="64" y1="74" x2="50" y2="108" ${S}/>
+     <line x1="64" y1="74" x2="82" y2="104" ${S}/><line x1="82" y1="104" x2="90" y2="112" ${S}/>`,
+   pallof:`<line x1="18" y1="20" x2="18" y2="112" ${S} stroke-width="7"/>
+     <line x1="18" y1="56" x2="66" y2="56" ${A} stroke-dasharray="3 6"/>${H(70,32)}
+     <line x1="70" y1="41" x2="70" y2="80" ${S}/><line x1="70" y1="52" x2="46" y2="56" ${S}/>
+     <line x1="70" y1="52" x2="46" y2="60" ${S}/><line x1="70" y1="80" x2="58" y2="112" ${S}/><line x1="70" y1="80" x2="84" y2="112" ${S}/>`,
+   plank:`<line x1="16" y1="104" x2="124" y2="104" ${S} stroke-width="7"/>${H(30,66)}
+     <line x1="38" y1="72" x2="104" y2="86" ${S}/><line x1="46" y1="74" x2="42" y2="102" ${S}/>
+     <line x1="42" y1="102" x2="30" y2="102" ${S}/><line x1="104" y1="86" x2="118" y2="102" ${S}/>
+     <line x1="38" y1="72" x2="104" y2="86" stroke="${color}" stroke-width="2" stroke-dasharray="4 5" fill="none"/>`,
+   kneeraise:`<line x1="40" y1="18" x2="100" y2="18" ${S} stroke-width="7"/>${H(70,40)}
+     <line x1="70" y1="49" x2="70" y2="82" ${S}/><line x1="70" y1="52" x2="48" y2="22" ${S}/>
+     <line x1="70" y1="52" x2="92" y2="22" ${S}/><line x1="70" y1="82" x2="88" y2="74" ${A}/><line x1="88" y1="74" x2="88" y2="94" ${A}/>`,
+   squat:`${H(64,30)}<line x1="64" y1="39" x2="60" y2="72" ${S}/><rect x="70" y="46" width="16" height="18" rx="5" fill="${color}"/>
+     <line x1="62" y1="50" x2="74" y2="54" ${S}/><line x1="60" y1="72" x2="82" y2="80" ${S}/>
+     <line x1="82" y1="80" x2="76" y2="108" ${S}/><line x1="60" y1="72" x2="44" y2="86" ${S}/>
+     <line x1="44" y1="86" x2="48" y2="108" ${S}/><line x1="34" y1="110" x2="98" y2="110" ${S} stroke-width="7"/>`,
+   legext:`<line x1="46" y1="52" x2="46" y2="110" ${S} stroke-width="7"/>${H(52,34)}
+     <line x1="52" y1="43" x2="54" y2="78" ${S}/><line x1="54" y1="78" x2="80" y2="80" ${S}/>
+     <line x1="80" y1="80" x2="106" y2="70" ${A}/><circle cx="106" cy="68" r="8" fill="${color}"/>`,
+   legcurl:`<line x1="20" y1="80" x2="120" y2="80" ${S} stroke-width="7"/>${H(32,64)}
+     <line x1="42" y1="70" x2="92" y2="74" ${S}/><line x1="92" y1="74" x2="108" y2="58" ${A}/><circle cx="110" cy="54" r="8" fill="${color}"/>`,
+   hipthrust:`<rect x="14" y="52" width="26" height="44" rx="5" fill="${shade(0.15)}" stroke="${INK}" stroke-width="4"/>${H(30,40)}
+     <line x1="40" y1="58" x2="76" y2="62" ${S}/><circle cx="76" cy="60" r="10" fill="${color}"/>
+     <line x1="76" y1="62" x2="96" y2="84" ${S}/><line x1="96" y1="84" x2="96" y2="110" ${S}/>
+     <line x1="80" y1="110" x2="112" y2="110" ${S} stroke-width="7"/>`,
+   adduction:`<line x1="118" y1="20" x2="118" y2="112" ${S} stroke-width="7"/>${H(52,28)}
+     <line x1="52" y1="37" x2="52" y2="74" ${S}/><line x1="52" y1="46" x2="70" y2="56" ${S}/>
+     <line x1="52" y1="74" x2="44" y2="110" ${S}/><line x1="52" y1="74" x2="84" y2="96" ${A}/>
+     <line x1="84" y1="96" x2="112" y2="86" stroke="${color}" stroke-width="3" stroke-dasharray="3 6" fill="none"/>
+     <circle cx="84" cy="96" r="6" fill="${color}"/>`,
+  };
+  return `<svg viewBox="0 0 140 128" width="100%" height="100%" aria-hidden="true">${P[id]||P.curl}</svg>`;
+}
+
+/* ---------- Spremanje podataka ---------- */
+const KEY = "teretana-entries-v1";
+const canLS = (()=>{ try{ localStorage.setItem("__t","1"); localStorage.removeItem("__t"); return true; }catch(e){ return false; } })();
+let memStore = [];
+function loadEntries(){
+  if(canLS){ try{ return JSON.parse(localStorage.getItem(KEY)||"[]"); }catch(e){ return []; } }
+  return memStore;
+}
+function persist(){
+  if(canLS){ try{ localStorage.setItem(KEY, JSON.stringify(entries)); return true; }catch(e){ return false; } }
+  memStore = entries; return true;
+}
+
+/* ---------- Stanje ---------- */
+let entries = loadEntries();
+let state = { tab:"ruke", exerciseId:null, showGuide:false, statsSel:null, statsMetric:"weight" };
+
+const $ = sel => document.querySelector(sel);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const todayStr = ()=> new Date().toISOString().slice(0,10);
+const fmtDate = iso => { const [y,m,d]=iso.split("-"); return `${d}.${m}.${y.slice(2)}.`; };
+const fmtShort = iso => { const [,m,d]=iso.split("-"); return `${d}.${m}.`; };
+const uid = ()=> Math.random().toString(36).slice(2,9)+Date.now().toString(36);
+
+let toastTimer=null;
+function toast(msg){
+  const t=$("#toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2200);
+}
+
+/* ---------- Vlastiti SVG linijski graf ---------- */
+function chartSVG(data, series, opts){
+  // data: [{x:label, ...vals}], series: [{key, color, label}]
+  const W = opts && opts.w || 700, Hh = opts && opts.h || 300;
+  const pad = {l:44,r:16,t:16,b:34};
+  const iw = W-pad.l-pad.r, ih = Hh-pad.t-pad.b;
+  let vals=[]; data.forEach(d=>series.forEach(s=>{ if(typeof d[s.key]==="number") vals.push(d[s.key]); }));
+  if(!vals.length) return "";
+  let vmin=Math.min(0,...vals), vmax=Math.max(...vals);
+  if(vmax===vmin) vmax=vmin+1;
+  vmax=vmax*1.08;
+  const xi = i => data.length===1 ? pad.l+iw/2 : pad.l + iw*(i/(data.length-1));
+  const yi = v => pad.t + ih*(1-(v-vmin)/(vmax-vmin));
+  // mreža + y oznake
+  let g="";
+  const ticks=4;
+  for(let t=0;t<=ticks;t++){
+    const v=vmin+(vmax-vmin)*t/ticks, y=yi(v);
+    g+=`<line x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}" stroke="rgba(38,36,58,.1)" stroke-dasharray="3 3"/>`;
+    g+=`<text x="${pad.l-8}" y="${y+4}" text-anchor="end" font-size="11" fill="rgba(38,36,58,.55)">${Math.round(v*10)/10}</text>`;
+  }
+  // x oznake — maks. ~8 da se ne preklapaju
+  const step=Math.max(1,Math.ceil(data.length/8));
+  data.forEach((d,i)=>{ if(i%step===0 || i===data.length-1)
+    g+=`<text x="${xi(i)}" y="${Hh-12}" text-anchor="middle" font-size="11" fill="rgba(38,36,58,.55)">${esc(d.x)}</text>`; });
+  g+=`<text x="${W/2}" y="${Hh-1}" text-anchor="middle" font-size="10" fill="rgba(38,36,58,.4)">Datum</text>`;
+  // linije + točke
+  series.forEach(s=>{
+    const pts=data.map((d,i)=>[xi(i),yi(d[s.key])]);
+    if(pts.length>1){
+      g+=`<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${s.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+    }
+    pts.forEach((p,i)=>{
+      g+=`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${s.color}"><title>${esc(data[i].x)} — ${esc(s.label)}: ${data[i][s.key]}</title></circle>`;
+    });
+  });
+  const legend = series.map(s=>`<span style="color:${s.color}">${esc(s.label)}</span>`).join("");
+  return `<div class="chartbox"><svg viewBox="0 0 ${W} ${Hh}" role="img">${g}</svg></div><div class="legend">${legend}</div>`;
+}
+
+/* ============================================================ PRIKAZI */
+function render(){
+  renderNav();
+  const v=$("#view");
+  if(state.exerciseId){ v.innerHTML = exercisePage(state.exerciseId); bindExercisePage(); }
+  else if(state.tab==="stats"){ v.innerHTML = statsPage(); bindStatsPage(); }
+  else if(state.tab==="about"){ v.innerHTML = aboutPage(); }
+  else { v.innerHTML = groupPage(state.tab); bindGroupPage(); }
+  window.scrollTo(0,0);
+}
+
+function renderNav(){
+  const items=[
+    ...Object.entries(GROUPS).map(([k,g])=>({key:k,label:g.label,emoji:g.emoji,hex:g.hex})),
+    {key:"stats",label:"Statistika",emoji:"📈",hex:STATS_HEX},
+    {key:"about",label:"O aplikaciji",emoji:"ℹ️",hex:INK},
+  ];
+  const activeKey = state.exerciseId ? EXERCISES.find(e=>e.id===state.exerciseId).group : state.tab;
+  $("#nav").innerHTML = items.map(t=>`
+    <button data-tab="${t.key}" class="${t.key===activeKey?"active":""}"
+      style="${t.key===activeKey?`background:${t.hex}`:""}">
+      <span class="em">${t.emoji}</span><span class="lb">${t.label}</span>
+    </button>`).join("");
+  $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    state.exerciseId=null; state.tab=b.dataset.tab; render();
+  });
+}
+
+/* ---------- Grupa ---------- */
+function groupPage(key){
+  const g=GROUPS[key];
+  const list=EXERCISES.filter(e=>e.group===key);
+  const cards=list.map(ex=>{
+    const exE=entries.filter(e=>e.exerciseId===ex.id).sort((a,b)=>a.date.localeCompare(b.date));
+    const last=exE[exE.length-1];
+    const unit=ex.metric==="time"?"s":"pon.";
+    return `<button class="excard" data-open="${ex.id}">
+      <div class="fig" style="background:${g.soft}">${figSVG(ex.fig,g.hex)}</div>
+      <div class="meta">
+        <div class="blk" style="color:${g.darkHex}">${esc(ex.block)}</div>
+        <h4>${esc(ex.name)}</h4>
+        <div class="sub">${esc(ex.sub)}</div>
+        <div class="last" style="color:${last?g.darkHex:"rgba(38,36,58,.35)"}">
+          ${last?`Zadnje: ${fmtDate(last.date)} · ${last.weight} kg · ${last.value} ${unit}`:"Još nema unosa — kreni! 🚀"}
+        </div>
+      </div>
+      <span class="chev">›</span>
+    </button>`;
+  }).join("");
+  return `
+    <div class="hero" style="background:${g.hex}">
+      <div class="bg-em">${g.emoji}</div>
+      <h2>${g.label}</h2><p>${g.full} · ${list.length} vježbi</p>
+    </div>
+    <button class="guide-btn" id="guideBtn">
+      <span>📋 Opće smjernice (4×8, 70–80 %, odmori…)</span>
+      <span class="display" style="font-size:18px">${state.showGuide?"−":"+"}</span>
+    </button>
+    ${state.showGuide?`<div class="guide-list"><ul>${GUIDELINES.map(t=>`<li style="color:inherit"><span style="color:${g.hex};position:absolute;left:0">●</span>${esc(t)}</li>`).join("")}</ul></div>`:""}
+    <div class="exgrid">${cards}</div>`;
+}
+function bindGroupPage(){
+  $("#guideBtn").onclick=()=>{ state.showGuide=!state.showGuide; render(); };
+  document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{ state.exerciseId=b.dataset.open; render(); });
+}
+
+/* ---------- Stranica vježbe ---------- */
+function exercisePage(id){
+  const ex=EXERCISES.find(e=>e.id===id), g=GROUPS[ex.group];
+  const exE=entries.filter(e=>e.exerciseId===id);
+  const sorted=[...exE].sort((a,b)=>b.date.localeCompare(a.date));
+  const asc=[...exE].sort((a,b)=>a.date.localeCompare(b.date));
+  const unit=ex.metric==="time"?"s":"pon.";
+  const valLabel=ex.metric==="time"?"Sekunde":"Ponavljanja";
+  const best=exE.length?Math.max(...exE.map(e=>e.weight)):null;
+
+  const hist = sorted.length ? sorted.map(e=>`
+    <div class="hist-row">
+      <span class="d">${fmtDate(e.date)}</span>
+      <span class="w" style="background:${g.soft};color:${g.darkHex}">${e.weight} kg</span>
+      <span style="font-weight:600">${e.value} ${unit}</span>
+      ${e.sets?`<span style="opacity:.5;font-size:12px">× ${e.sets} serije</span>`:""}
+      <button class="del" data-del="${e.id}">Obriši</button>
+    </div>`).join("")
+    : `<p style="font-size:14px;opacity:.6;margin:0">Još nema zabilježenih treninga za ovu vježbu. Prvi unos gore ⬆️</p>`;
+
+  const chart = asc.length>=2 ? `
+    <section class="card"><h3>📈 Tvoj napredak</h3>
+      ${chartSVG(asc.map(e=>({x:fmtShort(e.date),w:e.weight,v:e.value})),
+        [{key:"w",color:g.hex,label:"Težina (kg)"},{key:"v",color:STATS_HEX,label:valLabel}],{w:700,h:260})}
+    </section>` : "";
+
+  const info = (title,colorHex,inner)=>`<section class="card"><h3><span class="dot" style="background:${colorHex}"></span>${title}</h3>${inner}</section>`;
+  const m=ex.muscles;
+  return `
+    <button class="backbtn" id="backBtn" style="background:${g.soft};color:${g.darkHex}">‹ Natrag na ${g.label}</button>
+    <div class="hero exhero" style="background:${g.hex}">
+      <div class="fig">${figSVG(ex.fig,g.hex)}</div>
+      <div style="min-width:0">
+        <div class="tag">${esc(ex.block)}</div>
+        <h2>${esc(ex.name)}</h2><p style="margin-top:2px">${esc(ex.sub)}</p>
+        ${best!==null?`<span class="best">🏆 Najveća težina: ${best} kg</span>`:""}
+      </div>
+    </div>
+
+    <section class="card" style="border-color:${g.hex};box-shadow:0 4px 0 ${g.hex}44">
+      <h3>✏️ Upiši današnji rezultat</h3>
+      <div class="form-grid">
+        <label class="wide">Datum izvođenja
+          <input type="date" id="f-date" value="${todayStr()}"></label>
+        <label>Serije
+          <input type="number" id="f-sets" inputmode="numeric" min="1" value="4"></label>
+        <label>Težina utega (kg)
+          <input type="number" id="f-weight" inputmode="decimal" step="0.5" min="0" placeholder="npr. 12,5"
+            style="background:${g.soft};border-color:${g.hex}"></label>
+        <label>${ex.metric==="time"?"Trajanje (sekunde)":"Broj ponavljanja"}
+          <input type="number" id="f-value" inputmode="numeric" min="1" placeholder="${ex.metric==="time"?"npr. 30":"npr. 8"}"
+            style="background:${g.soft};border-color:${g.hex}"></label>
+      </div>
+      <p class="err" id="f-err" style="display:none"></p>
+      <button class="savebtn" id="saveBtn" style="background:${g.hex};box-shadow:0 3px 0 ${g.darkHex}">Spremi unos</button>
+    </section>
+
+    ${chart}
+
+    <section class="card"><h3>🗓️ Povijest unosa</h3>${hist}</section>
+
+    ${info("🎯 Zašto radimo ovu vježbu",g.hex,`<p style="font-size:14px;line-height:1.55;margin:0">${esc(ex.why)}</p>`)}
+    ${info("💪 Koji mišići rade",g.hex,`<div style="font-size:14px">
+        <p style="margin:4px 0"><b>Primarni:</b> ${m.primarni.map(esc).join(", ")}</p>
+        ${m.sekundarni.length?`<p style="margin:4px 0"><b>Sekundarni:</b> ${m.sekundarni.map(esc).join(", ")}</p>`:""}
+        ${m.stabilizatori.length?`<p style="margin:4px 0"><b>Stabilizatori:</b> ${m.stabilizatori.map(esc).join(", ")}</p>`:""}
+      </div>`)}
+    ${info("✅ Kako pravilno izvoditi",g.hex,`<ol class="steps">${ex.steps.map((s,i)=>`
+        <li><span class="n" style="background:${g.hex}">${i+1}</span><span style="padding-top:2px">${esc(s)}</span></li>`).join("")}</ol>`)}
+    ${info("❌ Najčešće greške","#D14434",`<ul class="mist">${ex.mistakes.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`)}
+    ${info("❗ Naglasak",g.hex,`<p class="tipbox" style="background:${g.soft}">${esc(ex.tip)}</p>`)}
+    ${info("🔄 Varijacije",g.hex,`<div class="chips">${ex.variations.map(v=>`<span class="chip">${esc(v)}</span>`).join("")}</div>`)}
+    ${info("🎬 Video",g.hex, ex.video.map(v=>`<a class="vidbtn" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">▶ ${esc(v.label)}</a>`).join(""))}
+  `;
+}
+function bindExercisePage(){
+  const ex=EXERCISES.find(e=>e.id===state.exerciseId);
+  $("#backBtn").onclick=()=>{ state.exerciseId=null; state.tab=ex.group; render(); };
+  $("#saveBtn").onclick=()=>{
+    const date=$("#f-date").value;
+    const w=parseFloat(($("#f-weight").value||"").replace(",", "."));
+    const v=parseFloat(($("#f-value").value||"").replace(",", "."));
+    const sets=parseInt($("#f-sets").value)||null;
+    const err=$("#f-err");
+    const fail=msg=>{ err.textContent=msg; err.style.display="block"; };
+    if(!date) return fail("Odaberi datum izvođenja.");
+    if(isNaN(w)||w<0) return fail("Upiši težinu u kilogramima (0 ako je bez utega).");
+    if(isNaN(v)||v<=0) return fail(ex.metric==="time"?"Upiši trajanje u sekundama.":"Upiši broj ponavljanja.");
+    entries.push({id:uid(),exerciseId:ex.id,date,weight:w,value:v,sets});
+    entries.sort((a,b)=>a.date.localeCompare(b.date));
+    const ok=persist();
+    toast(ok?"Unos spremljen ✓":"Greška pri spremanju");
+    render();
+  };
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    entries=entries.filter(e=>e.id!==b.dataset.del);
+    persist(); toast("Unos obrisan"); render();
+  });
+}
+
+/* ---------- O aplikaciji ---------- */
+function aboutPage(){
+  const row=(a,b,c)=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`;
+  return `
+    <div class="hero" style="background:${INK}">
+      <div class="bg-em">ℹ️</div>
+      <h2>O aplikaciji</h2>
+      <p>Teretana Tracker · verzija 1.0</p>
+    </div>
+
+    <section class="card"><h3><span class="dot" style="background:${STATS_HEX}"></span>Opis</h3>
+      <p style="font-size:14px;line-height:1.6;margin:0">
+        Teretana Tracker je osobna web aplikacija za planiranje, izvođenje i praćenje treninga snage.
+        Izrađena je prema dokumentu <b>„Priručnik za trening snage i tjelesnu transformaciju“ (v1.0)</b>
+        i objedinjuje program treninga, detaljne opise vježbi s pravilnom tehnikom izvođenja,
+        najčešće pogreške i sigurnosne preporuke te evidenciju opterećenja i ponavljanja s grafičkim
+        prikazom napretka kroz vrijeme.
+      </p>
+    </section>
+
+    <section class="card"><h3><span class="dot" style="background:${GROUPS.ruke.hex}"></span>Cilj programa</h3>
+      <ul class="goals">
+        <li>Smanjiti masno tkivo</li>
+        <li>Ojačati i definirati trup</li>
+        <li>Povećati kondiciju</li>
+      </ul>
+    </section>
+
+    <section class="card"><h3><span class="dot" style="background:${GROUPS.trup.hex}"></span>Svrha — četiri stupa</h3>
+      <div style="font-size:14px;line-height:1.55">
+        <p style="margin:6px 0"><b>Sinteza znanja (Arhiv)</b> — informacije iz različitih izvora objedinjene na jednom mjestu, kao jedinstven i provjeren izvor.</p>
+        <p style="margin:6px 0"><b>Standardizacija pokreta (Sigurnost)</b> — opis pravilne tehnike i najčešćih grešaka kao podsjetnik prije svakog treninga, radi minimalnog rizika od ozljeda.</p>
+        <p style="margin:6px 0"><b>Praćenje progresivnog opterećenja (Analitika)</b> — dokumentiranje težina, ponavljanja i napretka radi stalnog mišićnog podražaja.</p>
+        <p style="margin:6px 0"><b>Psihološko sidro (Disciplina)</b> — zapisan trening prestaje biti ideja i postaje obveza.</p>
+      </div>
+    </section>
+
+    <section class="card"><h3><span class="dot" style="background:${GROUPS.noge.hex}"></span>Sudjelovali u izradi</h3>
+      <table class="credits">
+        <thead><tr><th>Aktivnost</th><th>Ime i prezime</th><th>Datum</th></tr></thead>
+        <tbody>
+          ${row("Izrada inicijalne verzije priručnika v1.0","Bruno Bešker","29.07.2026.")}
+          ${row("Popis vježbi sa smjernicama za izvođenje","Sara Beram","14.02.2026.")}
+          ${row("Izrada web aplikacije","Claude (Anthropic AI)","29.07.2026.")}
+        </tbody>
+      </table>
+      <p style="font-size:12px;opacity:.55;margin:10px 0 0">
+        Smjernice za izvođenje vježbi: Sara Beram, ožujak 2026. Nakon tri mjeseca provođenja predviđena je procjena napretka i izdavanje novih smjernica.
+      </p>
+    </section>
+
+    <section class="card"><h3><span class="dot" style="background:${STATS_HEX}"></span>Verzije</h3>
+      <table class="credits">
+        <thead><tr><th>Verzija</th><th>Datum</th><th>Promjene</th></tr></thead>
+        <tbody>${row("1.0","29.07.2026.","Inicijalna verzija aplikacije")}</tbody>
+      </table>
+    </section>
+
+    <section class="card"><h3><span class="dot" style="background:${INK}"></span>Podaci i privatnost</h3>
+      <p style="font-size:14px;line-height:1.6;margin:0">
+        Svi uneseni rezultati spremaju se isključivo lokalno, u pregledniku na ovom uređaju.
+        Aplikacija ne šalje podatke ni na kakav poslužitelj. Za sigurnosnu kopiju ili prijenos na
+        drugi uređaj koristi izvoz i uvoz podataka u tabu <b>Statistika</b>.
+      </p>
+    </section>
+
+    <p style="text-align:center;font-size:12px;opacity:.45;margin:18px 0 0">
+      Teretana Tracker v1.0 · srpanj 2026. · za osobnu uporabu
+    </p>`;
+}
+
+/* ---------- Statistika ---------- */
+function statsPage(){
+  const withData=EXERCISES.filter(ex=>entries.some(e=>e.exerciseId===ex.id));
+  if(state.statsSel && !withData.some(e=>e.id===state.statsSel)) state.statsSel=null;
+  if(!state.statsSel && withData.length) state.statsSel=withData[0].id;
+  const ex=EXERCISES.find(e=>e.id===state.statsSel)||null;
+
+  const total=entries.length, days=new Set(entries.map(e=>e.date)).size;
+
+  const head=`
+    <div class="hero" style="background:${STATS_HEX}">
+      <div class="bg-em">📈</div>
+      <h2>Statistika</h2><p>Napredak kroz vrijeme, po vježbi</p>
+      <div class="statnums">
+        <div><div class="v">${total}</div><div class="l">ukupno unosa</div></div>
+        <div><div class="v">${days}</div><div class="l">dana treninga</div></div>
+        <div><div class="v">${withData.length}</div><div class="l">vježbi praćeno</div></div>
+      </div>
+    </div>`;
+
+  const iobar=`
+    <section class="card"><h3>💾 Podaci</h3>
+      <div class="iobar">
+        <button id="expBtn">⬇️ Izvezi podatke (JSON)</button>
+        <label for="impFile">⬆️ Uvezi podatke<input type="file" id="impFile" accept=".json,application/json" style="display:none"></label>
+      </div>
+      <p style="font-size:12px;opacity:.55;margin:10px 0 0">Podaci se spremaju u ovom pregledniku. Za prijenos s mobitela na PC: izvezi datoteku na mobitelu, pošalji je sebi (e-mail, poruka) i uvezi na PC-u.</p>
+    </section>`;
+
+  if(!withData.length){
+    return head+`
+      <div class="empty">
+        <div class="em">🏋️</div><h4>Još nema podataka</h4>
+        <p>Otvori bilo koju vježbu u tabovima Ruke, Trup ili Noge i spremi prvi unos — graf će se pojaviti ovdje.</p>
+      </div>`+iobar;
+  }
+
+  const pills=withData.map(e=>{
+    const eg=GROUPS[e.group], on=e.id===state.statsSel;
+    return `<button data-sel="${e.id}" style="${on?`background:${eg.hex};color:#fff;border-color:${eg.hex}`:""}">${esc(e.name)}</button>`;
+  }).join("");
+
+  const exE=entries.filter(e=>e.exerciseId===ex.id).sort((a,b)=>a.date.localeCompare(b.date));
+  const valLabel=ex.metric==="time"?"Sekunde":"Ponavljanja";
+  const eg=GROUPS[ex.group];
+  const series=[];
+  if(state.statsMetric==="weight"||state.statsMetric==="both") series.push({key:"w",color:eg.hex,label:"Težina (kg)"});
+  if(state.statsMetric==="value"||state.statsMetric==="both") series.push({key:"v",color:STATS_HEX,label:valLabel});
+  const chart=chartSVG(exE.map(e=>({x:fmtShort(e.date),w:e.weight,v:e.value})),series,{w:700,h:320});
+
+  const maxW=Math.max(...exE.map(e=>e.weight));
+  const first=exE[0].weight, last=exE[exE.length-1].weight;
+
+  return head+`
+    <p style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;opacity:.55;margin:0 0 8px">Odaberi vježbu</p>
+    <div class="pillrow">${pills}</div>
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+        <h3 style="margin:0">${esc(ex.name)}</h3>
+        <div class="metricsw">
+          <button data-m="weight" class="${state.statsMetric==="weight"?"on":""}">Težina</button>
+          <button data-m="value" class="${state.statsMetric==="value"?"on":""}">${valLabel}</button>
+          <button data-m="both" class="${state.statsMetric==="both"?"on":""}">Oboje</button>
+        </div>
+      </div>
+      ${chart}
+      <div class="ministats">
+        <div><div class="v" style="color:${eg.hex}">${maxW} kg</div><div class="l">Max težina</div></div>
+        <div><div class="v" style="color:${STATS_HEX}">${first} → ${last} kg</div><div class="l">Prvi → zadnji</div></div>
+        <div><div class="v">${exE.length}</div><div class="l">Broj unosa</div></div>
+      </div>
+      <button class="openex" id="openEx" style="background:${eg.soft};color:${eg.darkHex}">Otvori stranicu vježbe ›</button>
+    </section>`+iobar;
+}
+function bindStatsPage(){
+  document.querySelectorAll("[data-sel]").forEach(b=>b.onclick=()=>{ state.statsSel=b.dataset.sel; render(); });
+  document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ state.statsMetric=b.dataset.m; render(); });
+  const o=$("#openEx"); if(o) o.onclick=()=>{ const ex=EXERCISES.find(e=>e.id===state.statsSel); state.tab=ex.group; state.exerciseId=ex.id; render(); };
+  const exp=$("#expBtn"); if(exp) exp.onclick=()=>{
+    const blob=new Blob([JSON.stringify(entries,null,2)],{type:"application/json"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download=`teretana-podaci-${todayStr()}.json`;
+    a.click(); URL.revokeObjectURL(a.href);
+    toast("Podaci izvezeni ⬇️");
+  };
+  const imp=$("#impFile"); if(imp) imp.onchange=()=>{
+    const f=imp.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{
+      try{
+        const data=JSON.parse(r.result);
+        if(!Array.isArray(data)) throw new Error("format");
+        const clean=data.filter(e=>e&&e.exerciseId&&e.date&&typeof e.weight==="number"&&typeof e.value==="number")
+                        .map(e=>({id:e.id||uid(),exerciseId:e.exerciseId,date:e.date,weight:e.weight,value:e.value,sets:e.sets||null}));
+        const ids=new Set(entries.map(e=>e.id));
+        let added=0;
+        clean.forEach(e=>{ if(!ids.has(e.id)){ entries.push(e); added++; } });
+        entries.sort((a,b)=>a.date.localeCompare(b.date));
+        persist(); toast(`Uvezeno ${added} novih unosa ✓`); render();
+      }catch(err){ toast("Datoteka nije valjana — očekujem izvezeni JSON"); }
+    };
+    r.readAsText(f);
+  };
+}
+
+render();
+</script>
+</body>
+</html>
