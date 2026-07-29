@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web-aplikacije — Bruno Bešker</title>
+<meta name="description" content="Popis web aplikacija Brune Beškera.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --ground:#0E1620;
+    --panel:#16212C;
+    --panel-hi:#1C2A38;
+    --line:#2A3B4B;
+    --signal:#E4B33C;
+    --text:#E7EDF3;
+    --muted:#8B9FB1;
+    --radius:4px;
+  }
+
+  *{box-sizing:border-box;}
+
+  html,body{margin:0;padding:0;}
+
+  body{
+    background:var(--ground);
+    background-image:
+      linear-gradient(rgba(42,59,75,.35) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(42,59,75,.35) 1px, transparent 1px);
+    background-size:28px 28px;
+    color:var(--text);
+    font-family:"IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    font-size:16px;
+    line-height:1.5;
+    -webkit-text-size-adjust:100%;
+    min-height:100vh;
+  }
+
+  .wrap{
+    max-width:760px;
+    margin:0 auto;
+    padding:32px 20px 64px;
+  }
+
+  /* ---------- zaglavlje ---------- */
+
+  .eyebrow{
+    font-family:"IBM Plex Mono", monospace;
+    font-size:11px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--signal);
+    margin:0 0 10px;
+  }
+
+  .title{
+    font-family:"Barlow Condensed", "Arial Narrow", sans-serif;
+    font-weight:700;
+    font-size:clamp(44px, 13vw, 76px);
+    line-height:.92;
+    letter-spacing:-.01em;
+    text-transform:uppercase;
+    margin:0;
+  }
+
+  .title span{display:block;}
+  .title .dim{color:var(--muted);}
+
+  .lede{
+    color:var(--muted);
+    font-size:15px;
+    max-width:46ch;
+    margin:16px 0 0;
+  }
+
+  .rule{
+    height:1px;
+    background:var(--line);
+    border:0;
+    margin:28px 0 20px;
+  }
+
+  /* ---------- filter ---------- */
+
+  .filter{
+    position:relative;
+    margin-bottom:8px;
+  }
+
+  .filter input{
+    width:100%;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    color:var(--text);
+    font-family:"IBM Plex Mono", monospace;
+    font-size:15px;
+    padding:14px 14px 14px 40px;
+    outline:none;
+  }
+
+  .filter input::placeholder{color:var(--muted);}
+
+  .filter input:focus-visible{
+    border-color:var(--signal);
+    box-shadow:0 0 0 2px rgba(228,179,60,.25);
+  }
+
+  .filter::before{
+    content:"/";
+    position:absolute;
+    left:16px;
+    top:50%;
+    transform:translateY(-50%);
+    font-family:"IBM Plex Mono", monospace;
+    color:var(--signal);
+    pointer-events:none;
+  }
+
+  .count{
+    font-family:"IBM Plex Mono", monospace;
+    font-size:11px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0 0 20px;
+  }
+
+  /* ---------- popis ---------- */
+
+  .list{
+    list-style:none;
+    margin:0;
+    padding:0;
+    display:grid;
+    gap:12px;
+  }
+
+  .card{
+    position:relative;
+    display:flex;
+    align-items:center;
+    gap:16px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 18px;
+    text-decoration:none;
+    color:inherit;
+    transition:background .18s ease, border-color .18s ease, transform .18s ease;
+  }
+
+  .card:hover,
+  .card:focus-visible{
+    background:var(--panel-hi);
+    border-color:var(--signal);
+    transform:translateX(3px);
+  }
+
+  .card:focus-visible{
+    outline:2px solid var(--signal);
+    outline-offset:2px;
+  }
+
+  .tag{
+    flex:0 0 auto;
+    width:46px;
+    height:46px;
+    display:grid;
+    place-items:center;
+    border:1px solid var(--signal);
+    border-radius:var(--radius);
+    color:var(--signal);
+    font-family:"IBM Plex Mono", monospace;
+    font-weight:500;
+    font-size:15px;
+    letter-spacing:.04em;
+  }
+
+  .card-body{min-width:0;}
+
+  .card-name{
+    font-family:"Barlow Condensed", "Arial Narrow", sans-serif;
+    font-weight:700;
+    font-size:24px;
+    line-height:1.1;
+    text-transform:uppercase;
+    letter-spacing:.01em;
+    margin:0;
+  }
+
+  .card-desc{
+    color:var(--muted);
+    font-size:14px;
+    margin:3px 0 0;
+  }
+
+  .arrow{
+    margin-left:auto;
+    flex:0 0 auto;
+    color:var(--muted);
+    font-family:"IBM Plex Mono", monospace;
+    transition:color .18s ease, transform .18s ease;
+  }
+
+  .card:hover .arrow,
+  .card:focus-visible .arrow{
+    color:var(--signal);
+    transform:translateX(3px);
+  }
+
+  /* ---------- prazno stanje ---------- */
+
+  .empty{
+    border:1px dashed var(--line);
+    border-radius:var(--radius);
+    padding:28px 20px;
+    text-align:center;
+    color:var(--muted);
+    font-size:15px;
+  }
+
+  .empty code{
+    font-family:"IBM Plex Mono", monospace;
+    color:var(--signal);
+  }
+
+  /* ---------- podnožje ---------- */
+
+  .foot{
+    margin-top:44px;
+    padding-top:18px;
+    border-top:1px solid var(--line);
+    font-family:"IBM Plex Mono", monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+
+  .foot a{color:var(--muted);}
+  .foot a:hover{color:var(--signal);}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">Bruno Bešker</p>
+    <h1 class="title">
+      <span>Web</span>
+      <span class="dim">aplikacije</span>
+    </h1>
+    <p class="lede">Aplikacije koje sam izradio. Otvaraju se izravno u pregledniku — na mobitelu i na računalu, bez instalacije.</p>
+  </header>
+
+  <hr class="rule">
+
+  <div class="filter">
+    <label for="pretraga" class="visually-hidden" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Traži aplikaciju</label>
+    <input id="pretraga" type="search" placeholder="Traži aplikaciju…" autocomplete="off">
+  </div>
+
+  <p class="count" id="brojac"></p>
+
+  <ul class="list" id="popis"></ul>
+
+  <footer class="foot">
+    <span>github.com/bbesker</span>
+    <span><a href="https://github.com/bbesker/Web-aplikacije">Izvorni kod</a></span>
+  </footer>
+
+</div>
+
+<script>
+/* =======================================================================
+   POPIS APLIKACIJA — jedino mjesto koje mijenjaš kad dodaš novu aplikaciju.
+
+   naziv  – ime koje se prikazuje
+   opis   – jedna rečenica, što aplikacija radi
+   putanja– mapa u kojoj je aplikacija (unutar nje mora biti index.html)
+            npr. "kalkulator/"  ->  Web-aplikacije/kalkulator/index.html
+            ako je aplikacija jedna datoteka: "kalkulator.html"
+   oznaka – dva slova u žutom kvadratiću (nije obavezno)
+
+   Novi red kopiraj po uzoru na postojeći, pazi na zarez na kraju.
+   ======================================================================= */
+
+const APLIKACIJE = [
+  {
+    naziv: "Primjer aplikacije",
+    opis: "Obriši ovaj red i upiši svoje aplikacije.",
+    putanja: "primjer/",
+    oznaka: "PR"
+  }
+];
+
+/* ----------------------------------------------------------------------
+   Ispod ovoga ništa ne treba mijenjati.
+   ---------------------------------------------------------------------- */
+
+const popis = document.getElementById("popis");
+const brojac = document.getElementById("brojac");
+const pretraga = document.getElementById("pretraga");
+
+function oznakaZa(app){
+  if (app.oznaka) return app.oznaka.toUpperCase();
+  const rijeci = app.naziv.trim().split(/\s+/);
+  if (rijeci.length > 1) return (rijeci[0][0] + rijeci[1][0]).toUpperCase();
+  return app.naziv.trim().slice(0, 2).toUpperCase();
+}
+
+function nacrtaj(lista){
+  popis.innerHTML = "";
+
+  if (APLIKACIJE.length === 0){
+    popis.innerHTML = '<li class="empty">Popis je prazan. Dodaj aplikacije u polje <code>APLIKACIJE</code> na vrhu ove datoteke.</li>';
+    brojac.textContent = "0 aplikacija";
+    return;
+  }
+
+  if (lista.length === 0){
+    popis.innerHTML = '<li class="empty">Nema aplikacije s tim nazivom.</li>';
+    brojac.textContent = "0 od " + APLIKACIJE.length;
+    return;
+  }
+
+  lista.forEach(app => {
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    a.className = "card";
+    a.href = app.putanja;
+
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.setAttribute("aria-hidden", "true");
+    tag.textContent = oznakaZa(app);
+
+    const body = document.createElement("div");
+    body.className = "card-body";
+
+    const naziv = document.createElement("p");
+    naziv.className = "card-name";
+    naziv.textContent = app.naziv;
+
+    const opis = document.createElement("p");
+    opis.className = "card-desc";
+    opis.textContent = app.opis || "";
+
+    body.appendChild(naziv);
+    if (app.opis) body.appendChild(opis);
+
+    const arrow = document.createElement("span");
+    arrow.className = "arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.textContent = "→";
+
+    a.appendChild(tag);
+    a.appendChild(body);
+    a.appendChild(arrow);
+    li.appendChild(a);
+    popis.appendChild(li);
+  });
+
+  brojac.textContent = lista.length === APLIKACIJE.length
+    ? APLIKACIJE.length + (APLIKACIJE.length === 1 ? " aplikacija" : " aplikacija")
+    : lista.length + " od " + APLIKACIJE.length;
+}
+
+pretraga.addEventListener("input", () => {
+  const pojam = pretraga.value.trim().toLowerCase();
+  const filtrirano = APLIKACIJE.filter(app =>
+    (app.naziv + " " + (app.opis || "")).toLowerCase().includes(pojam)
+  );
+  nacrtaj(filtrirano);
+});
+
+nacrtaj(APLIKACIJE);
+</script>
+
+</body>
+</html>
